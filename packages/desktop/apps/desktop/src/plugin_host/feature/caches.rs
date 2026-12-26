@@ -150,7 +150,8 @@ impl PluginHostFeature {
 
     /// Lightweight, non-STW plugin cache pruning shared by the 30-second active sweep
     /// (`full_rest == false`) and full idle rest (`full_rest == true`). Only `full_rest` trims
-    /// source-keyed plugin images or wipes `> 256` `slot:session.message.footer:` surface entries;
+    /// source-keyed plugin images (except visible `wasm32` foreground rest, which keeps them warm
+    /// for the next redraw) or wipes `> 256` `slot:session.message.footer:` surface entries;
     /// full all-VM JS GC, VM dormancy, and `session_sweep` clearing remain in `plugin_host.rest`
     /// (active sweeps stagger shrinking GC and step dirty VMs via `Self::step_active_gc`). Returns `true` when any
     /// memo, resource, or surface entry was evicted.
@@ -177,7 +178,18 @@ impl PluginHostFeature {
         let full_rest = mode == CachePruneMode::FullRest;
         let prune_menu_reads = mode == CachePruneMode::QuietMaintenance && !popup_open;
         let plugins = rune::Tracked::untracked(&s.plugins);
-        if full_rest {
+        // Keep source-keyed plugin images on visible wasm32 foreground idle rest so browsers do not
+        // evict and reload visible images; hidden-tab rest and native full rest still trim them.
+        #[cfg(target_arch = "wasm32")]
+        let trim_images = full_rest
+            && !s
+                .kernel
+                .slots
+                .try_untracked(&crate::plugin_host::services::app_meta::WINDOW_VISIBILITY)
+                .is_none_or(|v| v.is_visible());
+        #[cfg(not(target_arch = "wasm32"))]
+        let trim_images = full_rest;
+        if trim_images {
             plugins.shared.images.borrow_mut().rest();
         }
         let clear_code_node =

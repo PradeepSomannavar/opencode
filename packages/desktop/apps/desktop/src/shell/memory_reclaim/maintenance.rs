@@ -82,8 +82,9 @@
 //!   `MediaStore` `ref_bytes` evicts off-tab entries safely via explicit visible-tab hash pins).
 //! - Open-document `office::on_rest()`: strips adjacent `+/- 1` scroll-prefetch neighbor pages on
 //!   actively scrolled documents.
-//! - Unpinned `plugins.shared.images.rest()`: full rest drops source-keyed images down to `16 MiB`
-//!   without visibility pins once the window is completely idle (`10 s` zero redraws).
+//! - Unpinned `plugins.shared.images.rest()`: hidden-tab `wasm32` rest and native full rest drop
+//!   source-keyed images down to `16 MiB` without visibility pins once the window is completely
+//!   idle (`10 s` zero redraws); visible foreground `wasm32` rest keeps them warm.
 //! - `slot:session.message.footer:` `> 256` wipe: visible timeline rows render footers; wiping
 //!   `empty` bumps `half.epoch`, invalidating every memoized surface of that plugin.
 //! - `session_sweep.clear()` (keeps `Vec` capacity and rebuilds immediately on next poll),

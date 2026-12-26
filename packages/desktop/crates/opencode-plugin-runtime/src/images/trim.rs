@@ -16,7 +16,8 @@ use super::{
 pub(super) enum SourceTrimPin {
     /// Keep only one newly inserted entry (active ceiling in `load_scaled`).
     Single(u32),
-    /// Evict oldest entries down to rest limits without frame pins (full idle `App::on_rest`).
+    /// Evict oldest entries down to rest limits without frame pins (hidden-tab `wasm32` or native
+    /// full idle `App::on_rest`).
     None,
 }
 
